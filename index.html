@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestão de Funcionários</title>
+  <style>
+    body {
+      background-color: #f0f2f5;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 20px;
+    }
+
+    .container {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .formulario, .cargos-disponiveis {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      width: 48%;
+    }
+
+    h2 {
+      margin-top: 0;
+    }
+
+    input[type="text"] {
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      width: calc(100% - 20px);
+      margin-bottom: 10px;
+    }
+
+    .cargo-input {
+      width: calc(100% - 100px);
+      display: inline-block;
+    }
+
+    .cargo-actions {
+      display: inline-block;
+      vertical-align: top;
+    }
+
+    button {
+      background-color: #797a4a;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+      margin-right: 5px;
+    }
+
+    button:hover {
+      background-color: #5f6040;
+    }
+
+    .cargo-tag {
+      display: inline-block;
+      background-color: #797a4a;
+      color: white;
+      border-radius: 4px;
+      padding: 5px 10px;
+      margin: 5px;
+      cursor: pointer;
+    }
+
+    .cargo-tag:hover {
+      background-color: #5f6040;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 12px 15px;
+      background-color: white;
+      border-bottom: 1px solid #eee;
+    }
+
+    th {
+      background-color: #797a4a;
+      color: white;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="formulario">
+      <h2>Adicionar Funcionário</h2>
+      <input type="text" id="nome" placeholder="Nome">
+      <input type="text" id="cargo" placeholder="Cargo (escreve ou clica à direita)">
+      <input type="text" id="usernameRoblox" placeholder="Username Roblox">
+      <input type="text" id="usernameDiscord" placeholder="Username Discord">
+      <button onclick="adicionarFuncionario()">Guardar</button>
+    </div>
+
+    <div class="cargos-disponiveis">
+      <h2>Cargos Disponíveis</h2>
+      <div id="listaCargos"></div>
+      <input type="text" id="novoCargo" placeholder="Novo cargo">
+      <button onclick="adicionarCargo()">Adicionar Cargo</button>
+    </div>
+  </div>
+
+  <table id="tabelaFuncionarios">
+    <thead>
+      <tr>
+        <th>Nome</th>
+        <th>Cargo</th>
+        <th>Roblox</th>
+        <th>Discord</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    let funcionarios = JSON.parse(localStorage.getItem('funcionarios') || '[]');
+    let cargos = JSON.parse(localStorage.getItem('cargos') || '[]');
+
+    function guardarDados() {
+      localStorage.setItem('funcionarios', JSON.stringify(funcionarios));
+      localStorage.setItem('cargos', JSON.stringify(cargos));
+    }
+
+    function atualizarTabela() {
+      const tbody = document.querySelector('#tabelaFuncionarios tbody');
+      tbody.innerHTML = '';
+      funcionarios.forEach((f, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${f.nome}</td>
+          <td>${f.cargo}</td>
+          <td>${f.roblox}</td>
+          <td>${f.discord}</td>
+          <td>
+            <button onclick="moverParaCima(${i})">⬆️</button>
+            <button onclick="moverParaBaixo(${i})">⬇️</button>
+            <button onclick="editarFuncionario(${i})">Editar</button>
+            <button onclick="removerFuncionario(${i})">Remover</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function atualizarCargos() {
+      const lista = document.getElementById('listaCargos');
+      lista.innerHTML = '';
+      cargos.forEach(c => {
+        const tag = document.createElement('div');
+        tag.className = 'cargo-tag';
+        tag.textContent = c;
+        tag.onclick = () => {
+          const campoCargo = document.getElementById('cargo');
+          if (!campoCargo.value.includes(c)) {
+            campoCargo.value += campoCargo.value ? ", " + c : c;
+          }
+        };
+        lista.appendChild(tag);
+      });
+    }
+
+    function adicionarCargo() {
+      const novoCargo = document.getElementById('novoCargo').value.trim();
+      if (novoCargo && !cargos.includes(novoCargo)) {
+        cargos.push(novoCargo);
+        guardarDados();
+        atualizarCargos();
+        document.getElementById('novoCargo').value = '';
+      }
+    }
+
+    function adicionarFuncionario() {
+      const nome = document.getElementById('nome').value.trim();
+      const cargo = document.getElementById('cargo').value.trim();
+      const roblox = document.getElementById('usernameRoblox').value.trim();
+      const discord = document.getElementById('usernameDiscord').value.trim();
+      if (!nome || !cargo) return alert('Preenche o nome e o cargo');
+      funcionarios.push({ nome, cargo, roblox, discord });
+      guardarDados();
+      atualizarTabela();
+      document.getElementById('nome').value = '';
+      document.getElementById('cargo').value = '';
+      document.getElementById('usernameRoblox').value = '';
+      document.getElementById('usernameDiscord').value = '';
+    }
+
+    function removerFuncionario(i) {
+      if (confirm('Tens a certeza que queres remover este funcionário?')) {
+        funcionarios.splice(i, 1);
+        guardarDados();
+        atualizarTabela();
+      }
+    }
+
+    function editarFuncionario(i) {
+      const f = funcionarios[i];
+      document.getElementById('nome').value = f.nome;
+      document.getElementById('cargo').value = f.cargo;
+      document.getElementById('usernameRoblox').value = f.roblox;
+      document.getElementById('usernameDiscord').value = f.discord;
+      funcionarios.splice(i, 1);
+      guardarDados();
+      atualizarTabela();
+    }
+
+    function moverParaCima(i) {
+      if (i > 0) {
+        [funcionarios[i], funcionarios[i - 1]] = [funcionarios[i - 1], funcionarios[i]];
+        guardarDados();
+        atualizarTabela();
+      }
+    }
+
+    function moverParaBaixo(i) {
+      if (i < funcionarios.length - 1) {
+        [funcionarios[i], funcionarios[i + 1]] = [funcionarios[i + 1], funcionarios[i]];
+        guardarDados();
+        atualizarTabela();
+      }
+    }
+
+    atualizarTabela();
+    atualizarCargos();
+  </script>
+</body>
+</html>
